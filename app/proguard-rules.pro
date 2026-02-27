@@ -1,0 +1,7 @@
+-keep class com.dezignpool.crm.data.remote.models.** { *; }
+-keep class com.dezignpool.crm.data.local.entities.** { *; }
+-keepattributes Signature
+-keepattributes *Annotation*
+-dontwarn okhttp3.**
+-dontwarn okio.**
+-dontwarn retrofit2.**

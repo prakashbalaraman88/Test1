@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- CRED-inspired DezignPool dark palette -->
+    <color name="bg_primary">#0D0D0D</color>
+    <color name="bg_secondary">#1A1A1A</color>
+    <color name="bg_card">#242424</color>
+    <color name="bg_elevated">#2E2E2E</color>
+
+    <!-- Accent Colors -->
+    <color name="accent_purple">#8B5CF6</color>
+    <color name="accent_purple_light">#A78BFA</color>
+    <color name="accent_purple_dark">#6D28D9</color>
+    <color name="accent_teal">#14B8A6</color>
+    <color name="accent_teal_light">#5EEAD4</color>
+
+    <!-- Status Colors -->
+    <color name="status_new">#6366F1</color>
+    <color name="status_contacted">#3B82F6</color>
+    <color name="status_qualified">#8B5CF6</color>
+    <color name="status_proposal">#F59E0B</color>
+    <color name="status_negotiation">#F97316</color>
+    <color name="status_won">#10B981</color>
+    <color name="status_lost">#EF4444</color>
+
+    <!-- Lead Score -->
+    <color name="score_hot">#EF4444</color>
+    <color name="score_warm">#F59E0B</color>
+    <color name="score_cold">#3B82F6</color>
+
+    <!-- Text -->
+    <color name="text_primary">#FFFFFF</color>
+    <color name="text_secondary">#A0A0A0</color>
+    <color name="text_tertiary">#606060</color>
+    <color name="text_disabled">#404040</color>
+
+    <!-- Surface -->
+    <color name="surface_glass">#1AFFFFFF</color>
+    <color name="divider">#2A2A2A</color>
+    <color name="ripple">#1A8B5CF6</color>
+</resources>
