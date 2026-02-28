@@ -3,6 +3,7 @@ package com.dezignpool.crm.presentation.screens.leads
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dezignpool.crm.data.preferences.PreferencesRepository
 import com.dezignpool.crm.data.repository.LeadRepository
 import com.dezignpool.crm.data.repository.WhatsAppRepository
 import com.dezignpool.crm.domain.models.*
@@ -27,6 +28,7 @@ data class LeadDetailUiState(
 class LeadDetailViewModel @Inject constructor(
     private val leadRepository: LeadRepository,
     private val whatsAppRepository: WhatsAppRepository,
+    private val preferencesRepository: PreferencesRepository,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -124,15 +126,16 @@ class LeadDetailViewModel @Inject constructor(
         }
     }
 
-    fun sendWhatsApp(
-        message: String,
-        phoneNumberId: String,
-        token: String
-    ) {
+    fun sendWhatsApp(message: String) {
         viewModelScope.launch {
             val lead = _uiState.value.lead ?: return@launch
+            val settings = preferencesRepository.settings.first()
+            if (settings.whatsAppPhoneId.isBlank() || settings.whatsAppToken.isBlank()) {
+                _uiState.update { it.copy(error = "WhatsApp credentials not configured. Go to Settings to add them.") }
+                return@launch
+            }
             _uiState.update { it.copy(isSendingWhatsApp = true) }
-            whatsAppRepository.sendMessage(lead, message, phoneNumberId, token)
+            whatsAppRepository.sendMessage(lead, message, settings.whatsAppPhoneId, settings.whatsAppToken)
                 .onSuccess {
                     _uiState.update {
                         it.copy(isSendingWhatsApp = false, successMessage = "WhatsApp sent!")

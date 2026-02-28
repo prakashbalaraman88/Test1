@@ -20,18 +20,27 @@ import androidx.navigation.*
 import androidx.navigation.compose.*
 import com.dezignpool.crm.presentation.screens.analytics.AnalyticsScreen
 import com.dezignpool.crm.presentation.screens.dashboard.DashboardScreen
+import com.dezignpool.crm.presentation.screens.followups.FollowUpsScreen
 import com.dezignpool.crm.presentation.screens.kanban.KanbanScreen
 import com.dezignpool.crm.presentation.screens.leads.LeadDetailScreen
 import com.dezignpool.crm.presentation.screens.leads.LeadsListScreen
+import com.dezignpool.crm.presentation.screens.onboarding.OnboardingScreen
+import com.dezignpool.crm.presentation.screens.settings.SettingsScreen
 import com.dezignpool.crm.presentation.screens.templates.TemplatesScreen
+import com.dezignpool.crm.data.preferences.PreferencesRepository
 import com.dezignpool.crm.presentation.theme.*
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.dezignpool.crm.presentation.screens.dashboard.DashboardViewModel
 
 sealed class Screen(val route: String) {
+    object Onboarding : Screen("onboarding")
     object Dashboard : Screen("dashboard")
     object Leads : Screen("leads")
     object Kanban : Screen("kanban")
     object Templates : Screen("templates")
     object Analytics : Screen("analytics")
+    object FollowUps : Screen("follow_ups")
+    object Settings : Screen("settings")
     object LeadDetail : Screen("lead_detail/{leadId}") {
         fun createRoute(leadId: String) = "lead_detail/$leadId"
     }
@@ -53,7 +62,10 @@ val bottomNavItems = listOf(
 )
 
 @Composable
-fun DezignPoolNavGraph() {
+fun DezignPoolNavGraph(
+    preferencesRepository: PreferencesRepository,
+    startOnboarding: Boolean = false
+) {
     val navController = rememberNavController()
     val currentBackStack by navController.currentBackStackEntryAsState()
     val currentDestination = currentBackStack?.destination
@@ -65,7 +77,7 @@ fun DezignPoolNavGraph() {
     Box(modifier = Modifier.fillMaxSize()) {
         NavHost(
             navController = navController,
-            startDestination = Screen.Dashboard.route,
+            startDestination = if (startOnboarding) Screen.Onboarding.route else Screen.Dashboard.route,
             enterTransition = {
                 slideInHorizontally(
                     initialOffsetX = { it },
@@ -91,17 +103,29 @@ fun DezignPoolNavGraph() {
                 ) + fadeOut(animationSpec = tween(200))
             }
         ) {
+            composable(
+                route = Screen.Onboarding.route,
+                enterTransition = { fadeIn(tween(400)) },
+                exitTransition = { fadeOut(tween(400)) }
+            ) {
+                OnboardingScreen(
+                    onComplete = {
+                        navController.navigate(Screen.Dashboard.route) {
+                            popUpTo(Screen.Onboarding.route) { inclusive = true }
+                        }
+                    },
+                    preferencesRepository = preferencesRepository
+                )
+            }
             composable(Screen.Dashboard.route) {
                 DashboardScreen(
                     onLeadClick = { leadId ->
                         navController.navigate(Screen.LeadDetail.createRoute(leadId))
                     },
-                    onViewAllLeads = {
-                        navController.navigate(Screen.Leads.route)
-                    },
-                    onAddLead = {
-                        navController.navigate(Screen.Leads.route)
-                    }
+                    onViewAllLeads = { navController.navigate(Screen.Leads.route) },
+                    onAddLead = { navController.navigate(Screen.Leads.route) },
+                    onFollowUpsClick = { navController.navigate(Screen.FollowUps.route) },
+                    onSettingsClick = { navController.navigate(Screen.Settings.route) }
                 )
             }
             composable(Screen.Leads.route) {
@@ -119,11 +143,18 @@ fun DezignPoolNavGraph() {
                     }
                 )
             }
-            composable(Screen.Templates.route) {
-                TemplatesScreen()
+            composable(Screen.Templates.route) { TemplatesScreen() }
+            composable(Screen.Analytics.route) { AnalyticsScreen() }
+            composable(Screen.FollowUps.route) {
+                FollowUpsScreen(
+                    onLeadClick = { leadId ->
+                        navController.navigate(Screen.LeadDetail.createRoute(leadId))
+                    },
+                    onBack = { navController.popBackStack() }
+                )
             }
-            composable(Screen.Analytics.route) {
-                AnalyticsScreen()
+            composable(Screen.Settings.route) {
+                SettingsScreen(onBack = { navController.popBackStack() })
             }
             composable(
                 route = Screen.LeadDetail.route,

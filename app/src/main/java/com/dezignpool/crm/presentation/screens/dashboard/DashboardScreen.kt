@@ -30,6 +30,8 @@ fun DashboardScreen(
     onLeadClick: (String) -> Unit,
     onViewAllLeads: () -> Unit,
     onAddLead: () -> Unit,
+    onFollowUpsClick: () -> Unit = {},
+    onSettingsClick: () -> Unit = {},
     viewModel: DashboardViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -49,7 +51,7 @@ fun DashboardScreen(
             ) {
                 // Header
                 item {
-                    DashboardHeader(onAddLead = onAddLead)
+                    DashboardHeader(onAddLead = onAddLead, onSettings = onSettingsClick)
                 }
 
                 // Stats cards
@@ -85,6 +87,8 @@ fun DashboardScreen(
                         Spacer(modifier = Modifier.height(24.dp))
                         SectionHeader(
                             title = "⏰ Pending Follow-ups",
+                            actionText = "See all",
+                            onActionClick = onFollowUpsClick,
                             modifier = Modifier.padding(horizontal = 20.dp)
                         )
                         Spacer(modifier = Modifier.height(12.dp))
@@ -144,7 +148,7 @@ fun DashboardScreen(
 }
 
 @Composable
-private fun DashboardHeader(onAddLead: () -> Unit) {
+private fun DashboardHeader(onAddLead: () -> Unit, onSettings: () -> Unit = {}) {
     val greeting = when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
         in 0..11 -> "Good morning"
         in 12..16 -> "Good afternoon"
@@ -186,22 +190,40 @@ private fun DashboardHeader(onAddLead: () -> Unit) {
                         )
                     )
                 }
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(
-                            Brush.linearGradient(listOf(PurpleAccent, PurpleDark))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Settings button
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(BgCard)
+                            .border(1.dp, Divider, RoundedCornerShape(12.dp))
+                            .clickable(onClick = onSettings),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Settings,
+                            contentDescription = "Settings",
+                            tint = TextSecondary,
+                            modifier = Modifier.size(20.dp)
                         )
-                        .clickable(onClick = onAddLead),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Add,
-                        contentDescription = "Add Lead",
-                        tint = Color.White,
-                        modifier = Modifier.size(24.dp)
-                    )
+                    }
+                    // Add lead button
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Brush.linearGradient(listOf(PurpleAccent, PurpleDark)))
+                            .clickable(onClick = onAddLead),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Add,
+                            contentDescription = "Add Lead",
+                            tint = Color.White,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
                 }
             }
         }

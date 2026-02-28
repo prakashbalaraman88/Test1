@@ -2,6 +2,7 @@ package com.dezignpool.crm.presentation.screens.leads
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dezignpool.crm.data.preferences.PreferencesRepository
 import com.dezignpool.crm.data.repository.LeadRepository
 import com.dezignpool.crm.data.repository.MetaRepository
 import com.dezignpool.crm.data.repository.WhatsAppRepository
@@ -12,6 +13,7 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlinx.coroutines.flow.first
 
 data class LeadsUiState(
     val isLoading: Boolean = true,
@@ -30,7 +32,8 @@ data class LeadsUiState(
 class LeadsViewModel @Inject constructor(
     private val leadRepository: LeadRepository,
     private val metaRepository: MetaRepository,
-    private val whatsAppRepository: WhatsAppRepository
+    private val whatsAppRepository: WhatsAppRepository,
+    private val preferencesRepository: PreferencesRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(LeadsUiState())
@@ -108,10 +111,15 @@ class LeadsViewModel @Inject constructor(
         }
     }
 
-    fun syncFromMeta(pageId: String, accessToken: String) {
+    fun syncFromMeta() {
         viewModelScope.launch {
+            val settings = preferencesRepository.settings.first()
+            if (settings.metaPageId.isBlank() || settings.metaAccessToken.isBlank()) {
+                _uiState.update { it.copy(error = "Meta credentials not configured. Go to Settings to add them.") }
+                return@launch
+            }
             _uiState.update { it.copy(isSyncing = true, syncMessage = null) }
-            metaRepository.syncLeadsFromMeta(pageId, accessToken)
+            metaRepository.syncLeadsFromMeta(settings.metaPageId, settings.metaAccessToken)
                 .onSuccess { count ->
                     _uiState.update {
                         it.copy(

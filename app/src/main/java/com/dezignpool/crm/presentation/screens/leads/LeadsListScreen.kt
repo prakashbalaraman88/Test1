@@ -23,6 +23,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dezignpool.crm.domain.models.*
 import com.dezignpool.crm.presentation.components.*
+import com.dezignpool.crm.presentation.components.SwipeableLeadCard
 import com.dezignpool.crm.presentation.theme.*
 
 @Composable
@@ -45,7 +46,7 @@ fun LeadsListScreen(
                 totalCount = uiState.filteredLeads.size,
                 isSyncing = uiState.isSyncing,
                 onAddLead = { showAddLeadDialog = true },
-                onSync = { viewModel.syncFromMeta("PAGE_ID", "ACCESS_TOKEN") }
+                onSync = { viewModel.syncFromMeta() }
             )
 
             // Search bar
@@ -82,11 +83,11 @@ fun LeadsListScreen(
                         uiState.filteredLeads,
                         key = { it.id }
                     ) { lead ->
-                        LeadCard(
+                        SwipeableLeadCard(
                             lead = lead,
                             onClick = { onLeadClick(lead.id) },
-                            onCallClick = { /* Launch phone dialer */ },
-                            onWhatsAppClick = { /* Open WhatsApp */ }
+                            onCall = { /* Launch phone dialer intent */ },
+                            onWhatsApp = { /* Open WhatsApp via deep link */ }
                         )
                     }
                 }

@@ -2,6 +2,8 @@ package com.dezignpool.crm.presentation.screens.dashboard
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dezignpool.crm.data.DemoDataSeeder
+import com.dezignpool.crm.data.preferences.PreferencesRepository
 import com.dezignpool.crm.data.repository.LeadRepository
 import com.dezignpool.crm.data.repository.WhatsAppRepository
 import com.dezignpool.crm.domain.models.*
@@ -22,15 +24,24 @@ data class DashboardUiState(
 @HiltViewModel
 class DashboardViewModel @Inject constructor(
     private val leadRepository: LeadRepository,
-    private val whatsAppRepository: WhatsAppRepository
+    private val whatsAppRepository: WhatsAppRepository,
+    private val demoDataSeeder: DemoDataSeeder,
+    private val preferencesRepository: PreferencesRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DashboardUiState())
     val uiState: StateFlow<DashboardUiState> = _uiState.asStateFlow()
 
     init {
+        seedDemoData()
         loadDashboard()
         initDefaultTemplates()
+    }
+
+    private fun seedDemoData() {
+        viewModelScope.launch {
+            try { demoDataSeeder.seedIfEmpty() } catch (_: Exception) {}
+        }
     }
 
     private fun loadDashboard() {

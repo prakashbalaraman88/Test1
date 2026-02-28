@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -34,7 +35,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Firebase Messaging Service -->
+        <!-- Firebase Cloud Messaging -->
         <service
             android:name=".services.DezignPoolFirebaseMessagingService"
             android:exported="false">
@@ -43,20 +44,20 @@
             </intent-filter>
         </service>
 
-        <!-- Lead Sync Worker -->
+        <!-- WorkManager initialization provider (merged with library) -->
         <provider
             android:name="androidx.startup.InitializationProvider"
             android:authorities="${applicationId}.androidx-startup"
             android:exported="false"
-            tools:node="merge">
-        </provider>
+            tools:node="merge" />
 
-        <!-- Meta Webhook receiver -->
+        <!-- Boot receiver — reschedules WorkManager jobs after reboot -->
         <receiver
             android:name=".services.BootReceiver"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
 

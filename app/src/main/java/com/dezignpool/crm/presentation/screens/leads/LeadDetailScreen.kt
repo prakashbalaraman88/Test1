@@ -147,7 +147,7 @@ fun LeadDetailScreen(
             templates = uiState.templates,
             onDismiss = { showWhatsAppDialog = false },
             onSend = { message ->
-                viewModel.sendWhatsApp(message, "PHONE_NUMBER_ID", "API_TOKEN")
+                viewModel.sendWhatsApp(message)
                 showWhatsAppDialog = false
             },
             fillTemplate = viewModel::fillTemplate
