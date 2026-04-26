@@ -209,6 +209,54 @@ class WikimediaCommonsClient:
             )
 
 
+class OpenverseClient:
+    """Openverse API — aggregates CC-licensed images from Flickr,
+    Wikimedia, Smithsonian, museums, etc. Free, no key required for
+    modest volume; an optional bearer token can be added for higher
+    rate limits.
+    """
+
+    BASE = "https://api.openverse.org/v1/images/"
+    LICENSE = "Creative Commons (Openverse) — see source page for variant"
+    LICENSE_URL = "https://openverse.org/about/"
+
+    def __init__(self, token: str | None = None):
+        self.token = token
+
+    def search(self, query: str, per_page: int = 20, page: int = 1) -> Iterable[ImageRecord]:
+        params = {
+            "q": query,
+            "page_size": min(per_page, 20),
+            "page": page,
+            "license_type": "all-cc",
+            "mature": "false",
+        }
+        headers = {"User-Agent": "InteriorDesignScraper/0.1"}
+        if self.token:
+            headers["Authorization"] = f"Bearer {self.token}"
+        url = f"{self.BASE}?{urlencode(params)}"
+        data = _get_json(url, headers=headers)
+        for p in data.get("results", []):
+            yield ImageRecord(
+                source="openverse",
+                source_id=str(p.get("id", "")),
+                title=p.get("title", ""),
+                description=p.get("title", ""),
+                photographer=p.get("creator", "") or p.get("source", ""),
+                photographer_url=p.get("creator_url", "") or p.get("foreign_landing_url", ""),
+                source_url=p.get("foreign_landing_url", ""),
+                image_url=p.get("url", ""),
+                width=p.get("width", 0) or 0,
+                height=p.get("height", 0) or 0,
+                likes=0,
+                downloads=0,
+                license=f"{p.get('license', '')} {p.get('license_version', '')}".strip()
+                        or self.LICENSE,
+                license_url=p.get("license_url", "") or self.LICENSE_URL,
+                tags=",".join(t.get("name", "") for t in (p.get("tags") or [])),
+            )
+
+
 class GoogleCSEClient:
     """Google Custom Search JSON API — image results.
 

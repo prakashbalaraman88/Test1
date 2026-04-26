@@ -18,11 +18,12 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from scraper import clipper, db, feeds
+from scraper import clipper, db, feeds, gallery
 from scraper.categories import CATEGORIES
 from scraper.sources import (
     FlickrClient,
     GoogleCSEClient,
+    OpenverseClient,
     PexelsClient,
     PixabayClient,
     UnsplashClient,
@@ -300,6 +301,21 @@ class TestSourcesShape(unittest.TestCase):
         self.assertEqual(rec.source, "flickr")
         self.assertEqual(rec.likes, 42)
 
+    def test_openverse_shape(self):
+        payload = {"results": [{
+            "id": "ov-1", "title": "Bangalore living room",
+            "creator": "Photog", "creator_url": "https://p",
+            "foreign_landing_url": "https://landing", "url": "https://i.jpg",
+            "width": 1024, "height": 768,
+            "license": "cc-by", "license_version": "4.0",
+            "license_url": "https://cc/by", "tags": [{"name": "interior"}],
+        }]}
+        with mock.patch("scraper.sources._get_json", return_value=payload):
+            rec = next(OpenverseClient().search("kitchen"))
+        self.assertEqual(rec.source, "openverse")
+        self.assertEqual(rec.license, "cc-by 4.0")
+        self.assertEqual(rec.tags, "interior")
+
     def test_wikimedia_shape(self):
         search_payload = {"query": {"search": [{"title": "File:Indian_kitchen.jpg"}]}}
         info_payload = {"query": {"pages": {"123": {
@@ -321,6 +337,49 @@ class TestSourcesShape(unittest.TestCase):
         self.assertEqual(rec.source, "wikimedia")
         self.assertEqual(rec.license, "CC BY-SA 4.0")
         self.assertEqual(rec.photographer, "Photog")
+
+
+class TestGallery(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.dbobj = db.Database(self.root / "designs.sqlite")
+        self.dbobj.upsert({
+            "source": "unsplash", "source_id": "k1",
+            "category": "kitchen", "query": "indian kitchen",
+            "title": "A modular kitchen", "description": "",
+            "photographer": "Joe", "photographer_url": "https://joe",
+            "source_url": "https://photo", "image_url": "https://i.jpg",
+            "local_path": "", "width": 1, "height": 1,
+            "likes": 9, "downloads": 0,
+            "license": "Unsplash License", "license_url": "https://u", "tags": "",
+        })
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_builds_index_and_category_pages(self):
+        result = gallery.build(self.root)
+        site = self.root / "site"
+        self.assertTrue((site / "index.html").exists())
+        self.assertTrue((site / "category" / "kitchen.html").exists())
+        self.assertTrue((site / "assets" / "style.css").exists())
+        self.assertEqual(result["category_pages"], len(CATEGORIES))
+        body = (site / "category" / "kitchen.html").read_text()
+        self.assertIn("A modular kitchen", body)
+        self.assertIn("https://photo", body)  # source link
+        self.assertIn("Joe", body)  # photographer
+
+    def test_index_lists_all_categories(self):
+        gallery.build(self.root)
+        body = (self.root / "site" / "index.html").read_text()
+        for cat in CATEGORIES:
+            self.assertIn(f"category/{cat}.html", body)
+
+    def test_empty_category_renders(self):
+        gallery.build(self.root)
+        body = (self.root / "site" / "category" / "balcony.html").read_text()
+        self.assertIn("No images yet", body)
 
 
 if __name__ == "__main__":

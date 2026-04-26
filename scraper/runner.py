@@ -16,6 +16,7 @@ from .sources import (
     FlickrClient,
     GoogleCSEClient,
     ImageRecord,
+    OpenverseClient,
     PexelsClient,
     PixabayClient,
     UnsplashClient,
@@ -80,8 +81,9 @@ def _build_clients() -> list[tuple[str, object]]:
         clients.append(("flickr", FlickrClient(k)))
     else:
         log.warning("FLICKR_API_KEY not set — skipping Flickr")
-    # Wikimedia Commons needs no key — always on.
+    # Wikimedia Commons + Openverse need no key — always on.
     clients.append(("wikimedia", WikimediaCommonsClient()))
+    clients.append(("openverse", OpenverseClient(os.environ.get("OPENVERSE_TOKEN"))))
     return clients
 
 

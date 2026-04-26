@@ -12,6 +12,7 @@ from pathlib import Path
 from .categories import CATEGORIES
 from .clipper import clip
 from .db import Database
+from .gallery import build as build_gallery
 from .runner import run
 
 
@@ -61,6 +62,10 @@ def main(argv: list[str] | None = None) -> int:
     p_clip.add_argument("--db-root", default="database")
     p_clip.add_argument("--env-file", default=".env")
 
+    # gallery subcommand
+    p_gal = sub.add_parser("gallery", help="Build a static HTML gallery from the DB.")
+    p_gal.add_argument("--db-root", default="database")
+
     args = parser.parse_args(argv)
 
     logging.basicConfig(
@@ -69,6 +74,12 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     _load_dotenv(Path(getattr(args, "env_file", ".env")))
+
+    if args.cmd == "gallery":
+        result = build_gallery(Path(args.db_root))
+        print(json.dumps(result, indent=2))
+        print(f"Open: file://{Path(result['index']).resolve()}")
+        return 0
 
     if args.cmd == "clip":
         row = clip(args.url, category=args.category)

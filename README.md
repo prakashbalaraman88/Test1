@@ -64,6 +64,7 @@ box. Each additional key unlocks more sources:
 |---|---|---|
 | Indian publication feeds | (none) | Curated editorial covering Indian projects |
 | Wikimedia Commons | (none) | Runs by default, CC-licensed |
+| Openverse | (optional `OPENVERSE_TOKEN` for higher quota) | Aggregator of Flickr / Wikimedia / Smithsonian / museums |
 | Pinterest boards | (none) | Add board URLs to `PINTEREST_BOARDS` |
 | URL clipper | (none) | Save any inspiration page on demand |
 | Google CSE | `GOOGLE_CSE_API_KEY` + `GOOGLE_CSE_ENGINE_ID` | Best for Bangalore — scope a CSE to Indian design domains |
@@ -129,6 +130,12 @@ python3 -m scraper.cli clip "https://in.pinterest.com/pin/12345/" --category liv
 Show top entries for a category (ranked by likes / Bangalore-relevance):
 ```
 python3 -m scraper.cli --top 10 --top-category kitchen
+```
+
+Build a browseable HTML gallery from the DB:
+```
+python3 -m scraper.cli gallery
+# → open database/site/index.html in your browser
 ```
 
 ## Database schema

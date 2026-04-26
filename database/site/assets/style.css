@@ -1,0 +1,24 @@
+
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f7f5f2;color:#1c1c1c;line-height:1.45}
+header{padding:32px 24px;border-bottom:1px solid #e5e0d8;background:#fff}
+header h1{margin:0 0 4px;font-weight:600;font-size:28px}
+header p{margin:0;color:#6b6b6b;font-size:14px}
+nav{padding:12px 24px;background:#fff;border-bottom:1px solid #e5e0d8;font-size:13px}
+nav a{margin-right:16px;color:#444;text-decoration:none}
+nav a:hover{color:#000;text-decoration:underline}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;padding:24px}
+.card{background:#fff;border:1px solid #e5e0d8;border-radius:8px;padding:18px;text-decoration:none;color:inherit}
+.card:hover{border-color:#999}
+.card h3{margin:0 0 4px;font-size:16px}
+.card .meta{color:#888;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;padding:24px}
+.tile{background:#fff;border:1px solid #e5e0d8;border-radius:6px;overflow:hidden;display:flex;flex-direction:column}
+.tile img{width:100%;height:200px;object-fit:cover;background:#eee;display:block}
+.tile .body{padding:10px 12px;font-size:12px;flex:1;display:flex;flex-direction:column;gap:4px}
+.tile .title{font-weight:500;color:#222;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tile .source{color:#888}
+.tile .source a{color:#666;text-decoration:none}
+.tile .source a:hover{text-decoration:underline}
+.tile .license{color:#aaa;font-size:11px;margin-top:auto}
+footer{padding:24px;color:#888;font-size:12px;text-align:center}
