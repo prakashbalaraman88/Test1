@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 from .categories import CATEGORIES
+from .clipper import clip
 from .db import Database
 from .runner import run
 
@@ -28,33 +29,57 @@ def _load_dotenv(path: Path) -> None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="interior-scraper",
-        description="Scrape interior design images from license-friendly providers.",
+        description="Build a Bangalore-relevant interior design library.",
     )
-    parser.add_argument("--db-root", default="database",
-                        help="Root folder for the SQLite DB and downloaded images.")
+    sub = parser.add_subparsers(dest="cmd")
+
+    # default: scrape
+    parser.add_argument("--db-root", default="database")
     parser.add_argument("--categories", nargs="*", default=None,
                         help=f"Subset of: {', '.join(CATEGORIES)}. Default: all.")
-    parser.add_argument("--pages", type=int, default=1,
-                        help="Pages of results to fetch per query per source.")
+    parser.add_argument("--pages", type=int, default=1)
     parser.add_argument("--per-page", type=int, default=30)
-    parser.add_argument("--no-download", action="store_true",
-                        help="Only store metadata, skip downloading image files.")
-    parser.add_argument("--sleep", type=float, default=0.5,
-                        help="Seconds to sleep between API calls.")
+    parser.add_argument("--no-download", action="store_true")
+    parser.add_argument("--sleep", type=float, default=0.5)
+    parser.add_argument("--feeds-only", action="store_true",
+                        help="Only ingest Indian publication + Pinterest feeds, skip stock APIs.")
+    parser.add_argument("--skip-feeds", action="store_true",
+                        help="Skip RSS feeds, only use stock + image-search APIs.")
+    parser.add_argument("--min-bangalore-score", type=int, default=0,
+                        help="Minimum Bangalore-relevance score for feed entries (0 = keep all).")
     parser.add_argument("--list-categories", action="store_true")
-    parser.add_argument("--top", type=int, default=0,
-                        help="Print the top-N most-liked images and exit.")
+    parser.add_argument("--top", type=int, default=0)
     parser.add_argument("--top-category", default=None)
     parser.add_argument("--env-file", default=".env")
     parser.add_argument("--verbose", "-v", action="store_true")
+
+    # clip subcommand
+    p_clip = sub.add_parser("clip", help="Clip a single inspiration URL into the DB.")
+    p_clip.add_argument("url")
+    p_clip.add_argument("--category", default=None,
+                        help=f"Force into one of: {', '.join(CATEGORIES)}")
+    p_clip.add_argument("--db-root", default="database")
+    p_clip.add_argument("--env-file", default=".env")
+
     args = parser.parse_args(argv)
 
     logging.basicConfig(
-        level=logging.DEBUG if args.verbose else logging.INFO,
+        level=logging.DEBUG if getattr(args, "verbose", False) else logging.INFO,
         format="%(asctime)s %(levelname)s %(message)s",
     )
 
-    _load_dotenv(Path(args.env_file))
+    _load_dotenv(Path(getattr(args, "env_file", ".env")))
+
+    if args.cmd == "clip":
+        row = clip(args.url, category=args.category)
+        if not row:
+            print(json.dumps({"clipped": False, "reason": "no og:image found"}))
+            return 1
+        db = Database(Path(args.db_root) / "designs.sqlite")
+        new = db.upsert(row)
+        print(json.dumps({"clipped": True, "new": new, "category": row["category"],
+                          "title": row["title"], "image_url": row["image_url"]}, indent=2))
+        return 0
 
     if args.list_categories:
         for cat, meta in CATEGORIES.items():
@@ -74,6 +99,9 @@ def main(argv: list[str] | None = None) -> int:
         per_page=args.per_page,
         download=not args.no_download,
         sleep_between=args.sleep,
+        feeds_only=args.feeds_only,
+        skip_feeds=args.skip_feeds,
+        min_bangalore_score=args.min_bangalore_score,
     )
     print(json.dumps(stats, indent=2))
     return 0

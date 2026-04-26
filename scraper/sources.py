@@ -1,14 +1,20 @@
-"""API clients for legitimate, license-friendly image providers.
+"""API clients for image providers.
 
-Why these three:
-  * Unsplash  — free license, requires API key, returns rich metadata
-  * Pexels    — free license, requires API key, simple search
-  * Pixabay   — free license, requires API key, large catalog
+Stock libraries (good catalogs, license-friendly):
+  * Unsplash      — free license
+  * Pexels        — free license
+  * Pixabay       — free license
 
-We do NOT scrape Pinterest, Houzz, Instagram, Google Images, etc. Their
-ToS prohibit it and the imagery is generally copyrighted. If you want
-content from those platforms, license it through their official APIs or
-partner programs.
+Comprehensive web image search (official APIs, broader/Indian content):
+  * Google CSE    — Google Custom Search image results, official JSON
+                    API. Pair with a Custom Search Engine scoped to
+                    Indian design publications for very high-quality
+                    returns.
+  * Flickr        — official API, restricted to CC-licensed photos by
+                    default; large pool of Indian residential + travel
+                    photography.
+
+Pinterest is covered via public board RSS feeds (see scraper/feeds.py).
 """
 
 from __future__ import annotations
@@ -132,6 +138,129 @@ class PexelsClient:
                 license=self.LICENSE,
                 license_url=self.LICENSE_URL,
                 tags="",
+            )
+
+
+class GoogleCSEClient:
+    """Google Custom Search JSON API — image results.
+
+    Setup:
+      1. Create a Programmable Search Engine at
+         https://programmablesearchengine.google.com/  (search the entire
+         web, or restrict to Indian design domains for higher quality).
+      2. Enable Custom Search JSON API in Google Cloud and create an API
+         key: https://developers.google.com/custom-search/v1/overview
+      3. Set GOOGLE_CSE_API_KEY and GOOGLE_CSE_ENGINE_ID in .env.
+
+    Free tier: 100 queries/day. Each call returns up to 10 image results,
+    so per_page is capped at 10.
+    """
+
+    BASE = "https://www.googleapis.com/customsearch/v1"
+    LICENSE = "Varies — see source page (Google Custom Search image result)"
+    LICENSE_URL = "https://policies.google.com/terms"
+
+    def __init__(self, api_key: str, engine_id: str):
+        self.key = api_key
+        self.cx = engine_id
+
+    def search(self, query: str, per_page: int = 10, page: int = 1) -> Iterable[ImageRecord]:
+        per_page = min(per_page, 10)
+        start = (page - 1) * per_page + 1
+        params = {
+            "key": self.key,
+            "cx": self.cx,
+            "q": query,
+            "searchType": "image",
+            "num": per_page,
+            "start": start,
+            "safe": "active",
+            "imgSize": "large",
+        }
+        url = f"{self.BASE}?{urlencode(params)}"
+        data = _get_json(url)
+        for p in data.get("items", []):
+            img = p.get("image", {}) or {}
+            yield ImageRecord(
+                source="google_cse",
+                source_id=p.get("link", "")[:200] or p.get("title", "")[:200],
+                title=p.get("title", ""),
+                description=p.get("snippet", ""),
+                photographer=p.get("displayLink", ""),
+                photographer_url=img.get("contextLink", ""),
+                source_url=img.get("contextLink", "") or p.get("link", ""),
+                image_url=p.get("link", ""),
+                width=img.get("width", 0),
+                height=img.get("height", 0),
+                likes=0,
+                downloads=0,
+                license=self.LICENSE,
+                license_url=img.get("contextLink", "") or self.LICENSE_URL,
+                tags="",
+            )
+
+
+class FlickrClient:
+    """Flickr API — Creative Commons photo search.
+
+    Setup: get a free API key at https://www.flickr.com/services/apps/create/
+    Set FLICKR_API_KEY in .env.
+
+    By default we ask only for CC-licensed photos (license IDs 4,5,6,9,10
+    = CC BY, CC BY-SA, CC BY-ND, CC0, Public Domain), so attribution is
+    straightforward.
+    """
+
+    BASE = "https://api.flickr.com/services/rest/"
+    # 1=All Rights Reserved, skipped. 4=CC BY, 5=CC BY-SA, 6=CC BY-ND,
+    # 7=No known restrictions, 9=CC0, 10=Public Domain.
+    CC_LICENSES = "4,5,6,7,9,10"
+    LICENSE = "Creative Commons (Flickr) — see source page for variant"
+    LICENSE_URL = "https://www.flickr.com/creativecommons/"
+
+    def __init__(self, api_key: str):
+        self.key = api_key
+
+    def search(self, query: str, per_page: int = 50, page: int = 1) -> Iterable[ImageRecord]:
+        params = {
+            "method": "flickr.photos.search",
+            "api_key": self.key,
+            "text": query,
+            "license": self.CC_LICENSES,
+            "content_type": "1",  # photos only
+            "media": "photos",
+            "safe_search": "1",
+            "sort": "relevance",
+            "extras": "owner_name,url_l,url_o,description,tags,license,views",
+            "per_page": min(per_page, 100),
+            "page": page,
+            "format": "json",
+            "nojsoncallback": "1",
+        }
+        url = f"{self.BASE}?{urlencode(params)}"
+        data = _get_json(url)
+        for p in data.get("photos", {}).get("photo", []):
+            img_url = p.get("url_l") or p.get("url_o") or ""
+            if not img_url:
+                continue
+            owner = p.get("owner", "")
+            photo_id = p.get("id", "")
+            yield ImageRecord(
+                source="flickr",
+                source_id=str(photo_id),
+                title=p.get("title", ""),
+                description=(p.get("description", {}) or {}).get("_content", "") or "",
+                photographer=p.get("ownername", ""),
+                photographer_url=f"https://www.flickr.com/people/{owner}/",
+                source_url=f"https://www.flickr.com/photos/{owner}/{photo_id}/",
+                image_url=img_url,
+                width=int(p.get("width_l") or p.get("width_o") or 0),
+                height=int(p.get("height_l") or p.get("height_o") or 0),
+                likes=int(p.get("views") or 0),
+                downloads=0,
+                license=self.LICENSE,
+                license_url=self.LICENSE_URL,
+                tags=p.get("tags", ""),
             )
 
 
