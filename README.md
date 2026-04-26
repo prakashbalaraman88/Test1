@@ -28,6 +28,7 @@ built in a Bangalore 2/3BHK. This project addresses that with:
    - **Google Images** through Google's Custom Search JSON API (you can
      scope a Programmable Search Engine to just Indian design domains
      for very high-quality returns)
+   - **Wikimedia Commons** — no API key, runs by default
    - **Flickr** Creative Commons search
    - **Unsplash / Pexels / Pixabay** for stylistic fill
 5. **URL clipper** — paste any inspiration URL (Pinterest pin, designer
@@ -62,6 +63,7 @@ box. Each additional key unlocks more sources:
 | Source | Key(s) | Why you want it |
 |---|---|---|
 | Indian publication feeds | (none) | Curated editorial covering Indian projects |
+| Wikimedia Commons | (none) | Runs by default, CC-licensed |
 | Pinterest boards | (none) | Add board URLs to `PINTEREST_BOARDS` |
 | URL clipper | (none) | Save any inspiration page on demand |
 | Google CSE | `GOOGLE_CSE_API_KEY` + `GOOGLE_CSE_ENGINE_ID` | Best for Bangalore — scope a CSE to Indian design domains |
@@ -152,6 +154,26 @@ etc. in the title/description), so `--top` ranks by that.
 
 kitchen, wardrobe, living_room, bedroom, bathroom, dining_room,
 home_office, pooja_room, balcony, foyer, kids_room, tv_unit, utility.
+
+## Tests
+
+```
+python3 -m unittest discover -v
+```
+
+25 tests cover RSS parsing, the category classifier, the Bangalore-
+relevance scorer, the URL clipper, the SQLite store, every API client's
+record shape, and the lexicon (every category must contain at least one
+India-specific marker). All pass without network access.
+
+## Seeds
+
+`seeds/clip_urls.txt` is a placeholder — paste URLs of inspiration pages
+(Pinterest pins, Instagram posts, designer projects, AD India articles)
+one per line, then run `./seeds/clip_all.sh` to ingest them all.
+
+`seeds/pinterest_boards.txt` documents how to find public Pinterest
+board RSS URLs — add them to `PINTEREST_BOARDS` in `scraper/feeds.py`.
 
 ## A note on Pinterest and Instagram
 

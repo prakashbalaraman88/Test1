@@ -19,6 +19,7 @@ from .sources import (
     PexelsClient,
     PixabayClient,
     UnsplashClient,
+    WikimediaCommonsClient,
 )
 
 log = logging.getLogger(__name__)
@@ -79,6 +80,8 @@ def _build_clients() -> list[tuple[str, object]]:
         clients.append(("flickr", FlickrClient(k)))
     else:
         log.warning("FLICKR_API_KEY not set — skipping Flickr")
+    # Wikimedia Commons needs no key — always on.
+    clients.append(("wikimedia", WikimediaCommonsClient()))
     return clients
 
 

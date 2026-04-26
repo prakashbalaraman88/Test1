@@ -1,0 +1,20 @@
+# One URL per line. Lines starting with # are ignored.
+# Optional second column for forced category, e.g.:
+#   https://example.com/some-pooja-room-article    pooja_room
+#
+# Run all of them with:
+#   ./seeds/clip_all.sh
+#
+# Recommended sites to browse for URLs:
+#   https://www.architecturaldigest.in/category/home/
+#   https://elledecor.in/section/homes/
+#   https://www.beautifulhomes.asianpaints.com/design-inspirations.html
+#   https://www.homereviewindia.com/category/spaces/
+#   https://www.stirworld.com/see-residential
+#   https://www.houzz.in/photos/interior-design
+#   https://www.livspace.com/in/design-ideas
+#   https://www.designcafe.com/blog/
+#   https://www.thedesignstory.com/blog/
+#
+# Add Instagram post URLs and Pinterest pin URLs here too — the clipper
+# reads each page's OpenGraph preview, same as a link-preview app.

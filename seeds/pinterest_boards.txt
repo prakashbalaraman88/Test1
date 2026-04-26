@@ -1,0 +1,21 @@
+# Pinterest public board RSS feeds — one per line, format:
+#   <Display Name>|<RSS URL>
+#
+# Pinterest auto-publishes RSS for every public board. To get a board's
+# RSS URL, append `.rss` to the board URL:
+#   https://in.pinterest.com/USERNAME/BOARD-NAME/.rss
+#
+# Curate boards relevant to Bangalore / Indian apartments — search
+# Pinterest for: "indian modular kitchen", "bangalore apartment",
+# "pooja room design", "indo japandi", "indo scandinavian living room",
+# "2bhk interior", "indian wardrobe design".
+#
+# After editing this file, copy entries into PINTEREST_BOARDS in
+# scraper/feeds.py — the loader below reads them and merges.
+#
+# Examples (replace USERNAME with real Pinterest usernames you find):
+# Indian Modular Kitchens|https://in.pinterest.com/USERNAME/indian-modular-kitchens/.rss
+# Bangalore Apartments|https://in.pinterest.com/USERNAME/bangalore-apartments/.rss
+# Pooja Room Inspiration|https://in.pinterest.com/USERNAME/pooja-room/.rss
+# Indo Japandi Living|https://in.pinterest.com/USERNAME/indo-japandi/.rss
+# Compact 2BHK Ideas|https://in.pinterest.com/USERNAME/2bhk-design/.rss

@@ -19,14 +19,15 @@ Pinterest is covered via public board RSS feeds (see scraper/feeds.py).
 
 from __future__ import annotations
 
+import json
 import logging
+import re
 import time
 from dataclasses import dataclass
 from typing import Iterable
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
-from urllib.error import HTTPError, URLError
-import json
 
 log = logging.getLogger(__name__)
 
@@ -137,6 +138,73 @@ class PexelsClient:
                 downloads=0,
                 license=self.LICENSE,
                 license_url=self.LICENSE_URL,
+                tags="",
+            )
+
+
+class WikimediaCommonsClient:
+    """Wikimedia Commons API — fully free, no key required.
+
+    Uses the standard MediaWiki action API: a search call followed by an
+    imageinfo lookup to resolve original URLs and licensing metadata.
+    Good for Indian residential, traditional and travel photography.
+    """
+
+    BASE = "https://commons.wikimedia.org/w/api.php"
+    LICENSE = "Wikimedia Commons — see source page for variant"
+    LICENSE_URL = "https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia"
+
+    def search(self, query: str, per_page: int = 30, page: int = 1) -> Iterable[ImageRecord]:
+        offset = (page - 1) * per_page
+        # Step 1: file search
+        s_params = {
+            "action": "query",
+            "format": "json",
+            "list": "search",
+            "srsearch": f"{query} filemime:image/jpeg",
+            "srnamespace": 6,  # File:
+            "srlimit": min(per_page, 50),
+            "sroffset": offset,
+        }
+        data = _get_json(f"{self.BASE}?{urlencode(s_params)}",
+                         headers={"User-Agent": "InteriorDesignScraper/0.1"})
+        titles = [r["title"] for r in data.get("query", {}).get("search", [])]
+        if not titles:
+            return
+
+        # Step 2: imageinfo for each batch
+        i_params = {
+            "action": "query",
+            "format": "json",
+            "prop": "imageinfo",
+            "iiprop": "url|size|extmetadata|user",
+            "titles": "|".join(titles),
+        }
+        info = _get_json(f"{self.BASE}?{urlencode(i_params)}",
+                         headers={"User-Agent": "InteriorDesignScraper/0.1"})
+        for page in (info.get("query", {}).get("pages") or {}).values():
+            ii = (page.get("imageinfo") or [None])[0]
+            if not ii:
+                continue
+            meta = ii.get("extmetadata", {}) or {}
+            license_short = (meta.get("LicenseShortName", {}) or {}).get("value", "") or self.LICENSE
+            artist = (meta.get("Artist", {}) or {}).get("value", "") or ii.get("user", "")
+            artist = re.sub(r"<[^>]+>", "", artist).strip() if isinstance(artist, str) else ""
+            yield ImageRecord(
+                source="wikimedia",
+                source_id=str(page.get("pageid", "")),
+                title=page.get("title", "").replace("File:", ""),
+                description=(meta.get("ImageDescription", {}) or {}).get("value", "")[:500],
+                photographer=artist,
+                photographer_url=ii.get("descriptionurl", ""),
+                source_url=ii.get("descriptionurl", ""),
+                image_url=ii.get("url", ""),
+                width=ii.get("width", 0),
+                height=ii.get("height", 0),
+                likes=0,
+                downloads=0,
+                license=license_short,
+                license_url=ii.get("descriptionurl", "") or self.LICENSE_URL,
                 tags="",
             )
 
