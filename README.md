@@ -175,9 +175,17 @@ India-specific marker). All pass without network access.
 
 ## Seeds
 
-`seeds/clip_urls.txt` is a placeholder — paste URLs of inspiration pages
-(Pinterest pins, Instagram posts, designer projects, AD India articles)
-one per line, then run `./seeds/clip_all.sh` to ingest them all.
+`seeds/bangalore_curated.py` is a hand-curated set of 55+ Bangalore /
+Indian-apartment design references (from Livspace, DesignCafe, HomeLane,
+Beautiful Homes by Asian Paints) that ships as the starter library.
+Re-run it any time:
+```
+python3 seeds/bangalore_curated.py
+```
+
+`seeds/clip_urls.txt` + `seeds/clip_all.sh` — paste any inspiration URLs
+you find (Pinterest pins, Instagram posts, designer projects, AD India
+articles) one per line and run the script to clip them all.
 
 `seeds/pinterest_boards.txt` documents how to find public Pinterest
 board RSS URLs — add them to `PINTEREST_BOARDS` in `scraper/feeds.py`.

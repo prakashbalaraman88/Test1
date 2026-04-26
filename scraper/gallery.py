@@ -36,7 +36,11 @@ nav a:hover{color:#000;text-decoration:underline}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;padding:24px}
 .tile{background:#fff;border:1px solid #e5e0d8;border-radius:6px;overflow:hidden;display:flex;flex-direction:column}
 .tile img{width:100%;height:200px;object-fit:cover;background:#eee;display:block}
+.tile .textcard{display:flex;flex-direction:column;align-items:center;justify-content:center;height:200px;background:linear-gradient(135deg,#f3eee6,#ede5d6);text-decoration:none;color:#3a3a3a;padding:16px;text-align:center}
+.tile .textcard .domain{font-weight:600;font-size:15px;letter-spacing:0.2px}
+.tile .textcard .badge{margin-top:8px;font-size:11px;color:#888;text-transform:uppercase;letter-spacing:0.5px}
 .tile .body{padding:10px 12px;font-size:12px;flex:1;display:flex;flex-direction:column;gap:4px}
+.tile .snippet{color:#555;font-size:12px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .tile .title{font-weight:500;color:#222;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .tile .source{color:#888}
 .tile .source a{color:#666;text-decoration:none}
@@ -95,16 +99,31 @@ def _category_page(cat: str, rows: list[dict]) -> str:
     tiles = []
     for r in rows:
         img = r.get("local_path") or r.get("image_url") or ""
-        # If we have a downloaded local file, link relative to category/
         if r.get("local_path"):
             img = "../" + img
+        # Pick visual: image tile if we have one, otherwise text-card.
+        if img:
+            visual = (
+                f'<a href="{_esc(r.get("source_url") or r.get("image_url"))}" '
+                f'target="_blank" rel="noopener">'
+                f'<img src="{_esc(img)}" alt="{_esc(r.get("title") or "")}" loading="lazy">'
+                '</a>'
+            )
+        else:
+            domain = _esc(r.get("photographer") or _domain(r.get("source_url", "")))
+            visual = (
+                f'<a class="textcard" href="{_esc(r.get("source_url"))}" '
+                f'target="_blank" rel="noopener">'
+                f'<div class="domain">{domain}</div>'
+                f'<div class="badge">click to view on source</div>'
+                '</a>'
+            )
         tile = (
             '<div class="tile">'
-            f'<a href="{_esc(r.get("source_url") or r.get("image_url"))}" target="_blank" rel="noopener">'
-            f'<img src="{_esc(img)}" alt="{_esc(r.get("title") or "")}" loading="lazy">'
-            '</a>'
+            f'{visual}'
             '<div class="body">'
             f'<div class="title">{_esc(r.get("title") or "(untitled)")}</div>'
+            f'<div class="snippet">{_esc((r.get("description") or "")[:180])}</div>'
             f'<div class="source">'
             f'{_esc(r.get("source") or "")}'
             f' &middot; <a href="{_esc(r.get("photographer_url") or r.get("source_url"))}" '
@@ -120,6 +139,11 @@ def _category_page(cat: str, rows: list[dict]) -> str:
         body = '<p style="padding:24px">No images yet — run the scraper.</p>'
     title = cat.replace("_", " ").title()
     return _page(title, body, depth=1)
+
+
+def _domain(url: str) -> str:
+    from urllib.parse import urlparse
+    return urlparse(url).netloc.replace("www.", "")
 
 
 def build(db_root: Path) -> dict:

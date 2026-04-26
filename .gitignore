@@ -3,10 +3,6 @@ __pycache__/
 .env
 database/images/*/*
 !database/images/*/.gitkeep
-database/designs.sqlite
 database/designs.sqlite-journal
-# Gallery is generated; only the assets/structure are shipped.
-database/site/category/*.html
-database/site/index.html
 .venv/
 venv/
